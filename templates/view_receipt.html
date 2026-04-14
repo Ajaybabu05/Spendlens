@@ -1,0 +1,91 @@
+{% extends "base.html" %}
+
+{% block title %}View Receipt - SpendLens{% endblock %}
+
+{% block content %}
+<div class="receipt-viewer-container">
+    <div class="receipt-header">
+        <h1 class="page-title">Receipt Image</h1>
+        <div class="receipt-actions">
+            <a href="{{ url_for('expenses') }}" class="btn btn-secondary">← Back to Expenses</a>
+            <form method="POST" action="{{ url_for('delete_receipt', expense_id=expense_id) }}" 
+                  style="display: inline;" 
+                  onsubmit="return confirm('Are you sure you want to delete this receipt?')">
+                <button type="submit" class="btn btn-danger">Delete Receipt</button>
+            </form>
+        </div>
+    </div>
+    
+    <div class="receipt-image-container">
+        <img src="{{ url_for('static', filename=receipt_path) }}" 
+             alt="Receipt" 
+             class="receipt-image">
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_css %}
+<style>
+.receipt-viewer-container {
+    max-width: 1200px;
+    margin: 0 auto;
+}
+
+.receipt-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+    flex-wrap: wrap;
+    gap: 1rem;
+}
+
+.receipt-actions {
+    display: flex;
+    gap: 1rem;
+}
+
+.receipt-image-container {
+    background: white;
+    padding: 2rem;
+    border-radius: 20px;
+    box-shadow: var(--shadow-lg);
+    display: flex;
+    justify-content: center;
+    align-items: center;
+}
+
+.receipt-image {
+    max-width: 100%;
+    max-height: 80vh;
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+}
+
+.btn-danger {
+    background: var(--danger);
+    color: white;
+}
+
+.btn-danger:hover {
+    background: var(--primary-dark);
+    transform: translateY(-2px);
+}
+
+@media (max-width: 768px) {
+    .receipt-header {
+        flex-direction: column;
+        align-items: flex-start;
+    }
+    
+    .receipt-actions {
+        width: 100%;
+        flex-direction: column;
+    }
+    
+    .receipt-actions .btn {
+        width: 100%;
+    }
+}
+</style>
+{% endblock %}

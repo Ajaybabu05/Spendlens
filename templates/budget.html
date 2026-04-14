@@ -1,0 +1,108 @@
+{% extends "base.html" %}
+
+{% block title %}Budget - SpendLens{% endblock %}
+
+{% block content %}
+<div class="budget-container">
+    <div class="page-header">
+        <div>
+            <h1 class="page-title">Budget Management 🎯</h1>
+            <p class="page-subtitle">Set and track your spending limits</p>
+        </div>
+        <button class="btn btn-primary" onclick="openModal('addBudgetModal')">
+            + Set Budget
+        </button>
+    </div>
+
+    <div class="budget-grid">
+        {% if budgets %}
+            {% for budget in budgets %}
+            <div class="budget-card">
+                <div class="budget-header">
+                    <div class="budget-category">
+                        <div class="category-color" style="background-color: {{ budget.color or '#3B82F6' }}"></div>
+                        <h3>{{ budget.category }}</h3>
+                    </div>
+                </div>
+                
+                <div class="budget-amounts">
+                    <div class="budget-amount">
+                        <span class="amount-label">Spent</span>
+                        <span class="amount-value spent">₹{{ "%.2f"|format(budget.spent) }}</span>
+                    </div>
+                    <div class="budget-amount">
+                        <span class="amount-label">Budget</span>
+                        <span class="amount-value budget">₹{{ "%.2f"|format(budget.budget_amount) }}</span>
+                    </div>
+                </div>
+                
+                <div class="budget-progress">
+                    {% set percentage = (budget.spent / budget.budget_amount * 100) if budget.budget_amount > 0 else 0 %}
+                    <div class="progress-bar">
+                        <div class="progress-fill {% if percentage > 100 %}over-budget{% elif percentage > 80 %}warning{% else %}safe{% endif %}" 
+                             style="width: {% if percentage > 100 %}100{% else %}{{ percentage }}{% endif %}%">
+                        </div>
+                    </div>
+                    <div class="progress-info">
+                        <span class="progress-percentage">{{ "%.1f"|format(percentage) }}%</span>
+                        <span class="progress-remaining">
+                            {% if budget.budget_amount - budget.spent > 0 %}
+                                ₹{{ "%.2f"|format(budget.budget_amount - budget.spent) }} remaining
+                            {% else %}
+                                ₹{{ "%.2f"|format(budget.spent - budget.budget_amount) }} over budget
+                            {% endif %}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        {% else %}
+            <div class="empty-state-full">
+                <div class="empty-icon">📊</div>
+                <h3>No Budgets Set Yet</h3>
+                <p>Start by setting a budget for your spending categories</p>
+                <button class="btn btn-primary" onclick="openModal('addBudgetModal')">
+                    Set Your First Budget
+                </button>
+            </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Add Budget Modal -->
+<div id="addBudgetModal" class="modal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h2>Set Budget</h2>
+            <button class="modal-close" onclick="closeModal('addBudgetModal')">&times;</button>
+        </div>
+        <form method="POST" action="{{ url_for('add_budget') }}">
+            <div class="form-group">
+                <label for="category">Category</label>
+                <select id="category" name="category" required class="form-input">
+                    {% for cat in all_categories %}
+                    <option value="{{ cat.name }}">{{ cat.name }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="amount">Budget Amount (₹)</label>
+                <input type="number" id="amount" name="amount" step="0.01" required 
+                       placeholder="0.00" class="form-input">
+            </div>
+            
+            <div class="form-group">
+                <label for="month">Month</label>
+                <input type="month" id="month" name="month" required 
+                       value="{{ current_month }}" class="form-input">
+            </div>
+            
+            <div class="modal-actions">
+                <button type="button" class="btn btn-secondary" onclick="closeModal('addBudgetModal')">Cancel</button>
+                <button type="submit" class="btn btn-primary">Set Budget</button>
+            </div>
+        </form>
+    </div>
+</div>
+{% endblock %}

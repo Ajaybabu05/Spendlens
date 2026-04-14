@@ -1,0 +1,202 @@
+{% extends "base.html" %}
+
+{% block title %}Analytics - SpendLens{% endblock %}
+
+{% block content %}
+<div class="analytics-container">
+    <div class="page-header">
+        <h1 class="page-title">Analytics & Insights 📈</h1>
+        <p class="page-subtitle">Visualize your spending patterns and trends</p>
+    </div>
+
+    <div class="analytics-grid">
+        <div class="card card-chart">
+            <div class="card-header">
+                <h3 class="card-title">Monthly Spending Trend</h3>
+            </div>
+            <div class="card-body">
+                <canvas id="monthlyChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card card-chart">
+            <div class="card-header">
+                <h3 class="card-title">Category Distribution</h3>
+            </div>
+            <div class="card-body">
+                <canvas id="categoryChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card card-chart">
+            <div class="card-header">
+                <h3 class="card-title">Daily Spending This Month</h3>
+            </div>
+            <div class="card-body">
+                <canvas id="dailyChart"></canvas>
+            </div>
+        </div>
+
+        <div class="card card-chart">
+            <div class="card-header">
+                <h3 class="card-title">Budget Forecast</h3>
+            </div>
+            <div class="card-body">
+                <div id="forecastContent">
+                    <div class="loading">Loading forecast data...</div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    // Monthly Spending Chart
+    fetch('/api/monthly-data')
+        .then(response => response.json())
+        .then(data => {
+            const ctx = document.getElementById('monthlyChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: data.months,
+                    datasets: [{
+                        label: 'Monthly Spending',
+                        data: data.amounts,
+                        borderColor: '#FF6B6B',
+                        backgroundColor: 'rgba(255, 107, 107, 0.1)',
+                        borderWidth: 3,
+                        tension: 0.4,
+                        fill: true,
+                        pointRadius: 5,
+                        pointBackgroundColor: '#FF6B6B',
+                        pointBorderColor: '#fff',
+                        pointBorderWidth: 2
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '₹' + value;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+
+    // Category Distribution Chart
+    fetch('/api/category-data')
+        .then(response => response.json())
+        .then(data => {
+            const ctx = document.getElementById('categoryChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: data.categories,
+                    datasets: [{
+                        data: data.amounts,
+                        backgroundColor: data.colors,
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom',
+                            labels: {
+                                padding: 15,
+                                font: {
+                                    size: 12
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+
+    // Daily Spending Chart
+    fetch('/api/daily-spending')
+        .then(response => response.json())
+        .then(data => {
+            const ctx = document.getElementById('dailyChart').getContext('2d');
+            new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: data.dates,
+                    datasets: [{
+                        label: 'Daily Spending',
+                        data: data.amounts,
+                        backgroundColor: '#4ECDC4',
+                        borderRadius: 6
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '₹' + value;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        });
+
+    // Forecast Data
+    fetch('/api/forecast')
+        .then(response => response.json())
+        .then(data => {
+            const forecastDiv = document.getElementById('forecastContent');
+            
+            if (data.forecast && data.forecast.length > 0) {
+                let html = '<div class="forecast-stats">';
+                html += '<div class="forecast-stat"><span class="forecast-label">Average Monthly:</span> <strong>₹' + data.average.toFixed(2) + '</strong></div>';
+                html += '<div class="forecast-stat"><span class="forecast-label">Trend:</span> <strong class="trend-' + data.trend + '">' + data.trend.replace('_', ' ').toUpperCase() + '</strong></div>';
+                html += '</div>';
+                html += '<div class="forecast-list">';
+                
+                data.forecast.forEach(item => {
+                    html += '<div class="forecast-item">';
+                    html += '<span class="forecast-month">' + item.month + '</span>';
+                    html += '<span class="forecast-amount">₹' + item.amount.toFixed(2) + '</span>';
+                    html += '</div>';
+                });
+                
+                html += '</div>';
+                forecastDiv.innerHTML = html;
+            } else {
+                forecastDiv.innerHTML = '<div class="empty-state"><p>Not enough data for forecasting. Add more expenses!</p></div>';
+            }
+        });
+});
+</script>
+{% endblock %}
